@@ -1,0 +1,83 @@
+@page
+@model SaaSSubscriptions.Pages.Account.IndexModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Личный кабинет";
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Личный кабинет — SaaSSubscriptions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+<style>
+.portal{max-width:1120px;margin:0 auto;padding:34px 22px 70px}.portal-head{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:38px}.portal-brand{font-size:12px;letter-spacing:2px;color:#a855f7;font-weight:800}.portal h1{font-size:clamp(30px,5vw,48px);letter-spacing:-1.8px;margin:12px 0}.portal-sub{color:#a1a1aa}.portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:22px 0}.portal-card{background:#151519;border:1px solid #292932;border-radius:18px;padding:22px}.portal-card small{display:block;color:#a1a1aa;margin-bottom:12px}.portal-card strong{font-size:25px}.portal-panel{background:#151519;border:1px solid #292932;border-radius:18px;padding:22px;margin-top:18px}.portal-panel h2{font-size:19px;margin:0 0 16px}.portal-form{max-width:460px;margin:9vh auto;background:#151519;border:1px solid #292932;border-radius:22px;padding:30px}.portal-form input,.portal-panel select{width:100%;padding:13px;border:1px solid #393943;border-radius:10px;background:#0d0d10;color:#fff;margin:7px 0 16px}.portal-label{display:block;color:#a1a1aa;font-size:13px}.portal-btn{border:0;border-radius:10px;background:#a855f7;color:white;font-weight:700;padding:12px 18px;cursor:pointer}.portal-btn.alt{background:#25252d;color:#e4e4e7}.portal-alert{padding:13px 16px;border-radius:12px;background:#202b1b;color:#c4f58a;margin:15px 0}.portal-alert.error{background:#321c22;color:#ff9eaa}.portal-table{width:100%;border-collapse:collapse}.portal-table th,.portal-table td{text-align:left;padding:13px 10px;border-bottom:1px solid #292932;font-size:13px}.portal-table th{color:#a1a1aa;font-size:10px;letter-spacing:1px}.portal-muted{color:#a1a1aa}.portal-footer{color:#71717a;font-size:12px;margin-top:28px}@@media(max-width:700px){.portal-grid{grid-template-columns:1fr}.portal-head{align-items:flex-start}.portal-table{min-width:620px}.portal-table-wrap{overflow:auto}.portal{padding:22px 14px 45px}}
+</style>
+</head>
+<body>
+@if (Model.Client is null)
+{
+    <main class="portal">
+        <a href="/" class="portal-muted" style="text-decoration:none">← На главную</a>
+        <section class="portal-form">
+            <div class="portal-brand">SAAS SUBSCRIPTIONS / CLIENT</div>
+            <h1 style="font-size:32px;margin:14px 0">Личный кабинет</h1>
+            <p class="portal-sub">Введите ID клиента и email, указанный при регистрации.</p>
+            @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="portal-alert error">@Model.ErrorMessage</div> }
+            <form method="post" asp-page-handler="Login">
+                <label class="portal-label" for="clientId">ID клиента</label><input id="clientId" asp-for="LoginClientId" placeholder="Например, K-001" required />
+                <label class="portal-label" for="email">Email</label><input id="email" asp-for="LoginEmail" type="email" placeholder="name@example.com" required />
+                <button class="portal-btn" type="submit">Войти в кабинет</button>
+            </form>
+            <div class="portal-footer">Демонстрационная авторизация для учебного проекта: проверяется сочетание ID и email из базы. Для реального сервиса необходимо подключить подтверждение по телефону или email и полноценную аутентификацию.</div>
+        </section>
+    </main>
+}
+else
+{
+    <main class="portal">
+        <header class="portal-head"><div><div class="portal-brand">SAAS SUBSCRIPTIONS / CLIENT</div><h1>Здравствуйте, @Model.Client.Company</h1><div class="portal-sub">Личный кабинет абонента · @Model.Client.Id</div></div><form method="post" asp-page-handler="Logout"><button class="portal-btn alt" type="submit">Выйти</button></form></header>
+        @if (!string.IsNullOrWhiteSpace(Model.Message)) { <div class="portal-alert">@Model.Message</div> }
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="portal-alert error">@Model.ErrorMessage</div> }
+        @if (Model.Client.Subscription is null)
+        {
+            <div class="portal-panel"><h2>Подписка не найдена</h2><p class="portal-muted">Обратитесь к администратору для подключения тарифа.</p></div>
+        }
+        else
+        {
+            var sub = Model.Client.Subscription;
+            <section class="portal-grid">
+                <div class="portal-card"><small>ТЕКУЩИЙ ТАРИФ</small><strong>@sub.Tariff.Name</strong><div class="portal-muted">@sub.Tariff.Price.ToString("N0") ₽ / месяц</div></div>
+                <div class="portal-card"><small>СЛЕДУЮЩЕЕ СПИСАНИЕ</small><strong>@sub.NextBillingDate.ToString("dd.MM.yyyy")</strong><div class="portal-muted">Дата следующего расчётного периода</div></div>
+                <div class="portal-card"><small>СТАТУС ПОДПИСКИ</small><strong>@(sub.Status == "Active" ? "Активна" : sub.Status == "Suspended" ? "Приостановлена" : sub.Status)</strong><div class="portal-muted">Начало: @sub.StartDate.ToString("dd.MM.yyyy")</div></div>
+            </section>
+            @if (sub.PendingTariff is not null)
+            {
+                <section class="portal-panel"><h2>Запланированная смена тарифа</h2><p>С @((sub.PendingTariffDate ?? sub.NextBillingDate).ToString("dd.MM.yyyy")) будет применён тариф <strong>@sub.PendingTariff.Name</strong> (@sub.PendingTariff.Price.ToString("N0") ₽/мес).</p></section>
+            }
+            <section class="portal-panel">
+                <h2>Сменить тариф со следующего периода</h2><p class="portal-muted">Текущий оплаченный период не пересчитывается. Новый тариф начнёт действовать с даты следующего списания.</p>
+                <form method="post" asp-page-handler="ChangeTariff">
+                    <label class="portal-label" for="tariff">Новый тариф</label>
+                    <select id="tariff" asp-for="SelectedTariffId" required><option value="">Выберите тариф</option>@foreach (var tariff in Model.AvailableTariffs) { <option value="@tariff.Id">@tariff.Name — @tariff.Price.ToString("N0") ₽/мес</option> }</select>
+                    <button class="portal-btn" type="submit">Запланировать смену</button>
+                </form>
+            </section>
+        }
+        <section class="portal-panel"><h2>История платежей</h2><div class="portal-table-wrap"><table class="portal-table"><thead><tr><th>ДАТА</th><th>СУММА</th><th>СПОСОБ</th><th>СТАТУС</th><th>ОБРАБОТКА</th></tr></thead><tbody>
+        @foreach (var payment in Model.Payments) { <tr><td>@payment.Date.ToString("dd.MM.yyyy")</td><td>@payment.Amount.ToString("N2") ₽</td><td>@payment.Method</td><td>@payment.Status</td><td>@(payment.IsProcessed ? "Обработан" : "—")</td></tr> }
+        @if (Model.Payments.Count == 0) { <tr><td colspan="5" class="portal-muted">Платежей пока нет.</td></tr> }
+        </tbody></table></div></section>
+        @if (Model.History.Count > 0)
+        {
+            <section class="portal-panel"><h2>История подписки</h2><div class="portal-table-wrap"><table class="portal-table"><thead><tr><th>ДАТА</th><th>ИЗМЕНЕНИЕ</th><th>ПРИЧИНА</th></tr></thead><tbody>
+            @foreach (var item in Model.History) { <tr><td>@item.ChangedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td><td>@(item.OldStatus ?? "—") → @item.NewStatus</td><td>@item.Reason</td></tr> }
+            </tbody></table></div></section>
+        }
+        <div class="portal-footer"><a href="/" class="portal-muted">На главную</a> · SaaSSubscriptions</div>
+    </main>
+}
+</body>
+</html>

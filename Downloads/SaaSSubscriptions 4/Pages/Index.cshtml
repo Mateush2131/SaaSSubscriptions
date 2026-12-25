@@ -1,0 +1,43 @@
+@page
+@{
+    Layout = null;
+    var culture = new System.Globalization.CultureInfo("ru-RU");
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#09090B" />
+    <title>SaaSSubscriptions — управление подписками</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#09090b;color:#f4f4f5;font-family:'DM Sans',sans-serif;display:grid;place-items:center;padding:28px;background-image:radial-gradient(ellipse at 18% 15%,rgba(168,85,247,.13),transparent 36%),radial-gradient(ellipse at 85% 85%,rgba(183,243,107,.07),transparent 30%)}
+        .wrap{width:min(1040px,100%)}.eyebrow{font-size:11px;letter-spacing:2.5px;color:#a855f7;font-weight:800}.hero{margin:22px 0 42px}.hero h1{font-size:clamp(38px,7vw,72px);line-height:1.02;letter-spacing:-3px;margin:12px 0 18px;max-width:780px}.hero p{color:#a1a1aa;font-size:17px;line-height:1.7;max-width:650px}.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.choice{display:block;text-decoration:none;color:inherit;background:#141418;border:1px solid #292932;border-radius:22px;padding:28px;transition:.2s}.choice:hover{transform:translateY(-4px);border-color:#a855f7;background:#19191f}.choice .icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:#272033;color:#c084fc;font-size:24px}.choice h2{font-size:23px;margin:24px 0 8px}.choice p{color:#a1a1aa;line-height:1.6;min-height:50px;margin:0 0 22px}.go{font-weight:700;color:#c084fc}.choice.client .icon{background:#202b1b;color:#b7f36b}.choice.client .go{color:#b7f36b}.foot{margin-top:32px;color:#71717a;font-size:12px;line-height:1.6}.foot a{color:#a1a1aa}@@media(max-width:680px){.choices{grid-template-columns:1fr}.hero h1{letter-spacing:-1.8px}.choice p{min-height:0}}
+    </style>
+</head>
+<body>
+<main class="wrap">
+    <div class="eyebrow">SUBSCRIPTION MANAGEMENT PLATFORM</div>
+    <section class="hero">
+        <h1>Управление подписками без лишней сложности.</h1>
+        <p>SaaSSubscriptions объединяет биллинг, контроль сроков, платежи и обслуживание клиентов в одной системе.</p>
+    </section>
+    <section class="choices">
+        <a class="choice client" href="/Account">
+            <div class="icon">↗</div><h2>Личный кабинет</h2>
+            <p>Посмотреть текущий тариф, дату следующего списания, историю платежей и запланировать смену тарифа.</p>
+            <span class="go">Перейти в кабинет →</span>
+        </a>
+        <a class="choice" href="/Admin">
+            <div class="icon">▦</div><h2>Панель администратора</h2>
+            <p>Управлять клиентами, подписками, тарифами, платежами, импортом и системными событиями.</p>
+            <span class="go">Открыть панель →</span>
+        </a>
+    </section>
+    <div class="foot">Учебная демонстрационная система SaaSSubscriptions. Данные хранятся в PostgreSQL.<br />Для демонстрационного входа абонента используются ID клиента и email из импортированной книги.</div>
+</main>
+</body>
+</html>

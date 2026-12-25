@@ -1,0 +1,46 @@
+@page
+@model SaaSSubscriptions.Pages.Admin.CalendarModel
+@{
+    ViewData["Title"] = "Платёжный календарь";
+    var culture = new System.Globalization.CultureInfo("ru-RU");
+}
+<div class="page-heading reveal">
+    <div><div class="eyebrow">ПЛАНИРОВАНИЕ СПИСАНИЙ</div><h1>Платёжный календарь</h1><div class="subtitle">Активные подписки с датой списания в ближайшие семь дней.</div></div>
+    <span class="pill">7 дней · @Model.TotalSubscriptions списаний</span>
+</div>
+<div class="stats-grid">
+    <div class="stat-card"><div class="stat-top"><span>Ожидаемые списания</span><span class="stat-icon">▣</span></div><div class="stat-value">@Model.TotalSubscriptions</div><div class="stat-note">На ближайшие семь дней</div></div>
+    <div class="stat-card lime"><div class="stat-top"><span>Ожидаемая сумма</span><span class="stat-icon">₽</span></div><div class="stat-value">@Model.TotalExpected.ToString("N0") ₽</div><div class="stat-note">По стоимости текущих тарифов</div></div>
+</div>
+<section class="panel reveal">
+    <div class="panel-header"><div><div class="panel-title">Неделя списаний</div><div class="panel-description">Выберите день, чтобы посмотреть список абонентов</div></div></div>
+    <div class="calendar-strip">
+        @foreach (var day in Model.Days)
+        {
+            <div class="calendar-day @(day.Date == Model.Today ? "today" : "")">
+                <div class="calendar-date">@day.Date.ToString("ddd, dd.MM", culture)</div>
+                <div class="calendar-count">@day.Subscriptions.Count</div>
+                <div class="calendar-total">@day.Total.ToString("N0") ₽</div>
+            </div>
+        }
+    </div>
+</section>
+@foreach (var day in Model.Days)
+{
+    <section class="panel reveal">
+        <div class="panel-header"><div><div class="panel-title">@day.Date.ToString("dddd, dd MMMM", culture)</div><div class="panel-description">@day.Subscriptions.Count подписок · @day.Total.ToString("N0") ₽</div></div></div>
+        @if (day.Subscriptions.Count == 0)
+        {
+            <div class="empty">На эту дату списаний нет.</div>
+        }
+        else
+        {
+            <div class="table-wrap"><table><thead><tr><th>КЛИЕНТ</th><th>ТАРИФ</th><th>СТОИМОСТЬ</th><th>СТАТУС</th></tr></thead><tbody>
+            @foreach (var subscription in day.Subscriptions)
+            {
+                <tr><td><div class="company-name">@subscription.Client.Company</div><div class="secondary">@subscription.ClientId</div></td><td>@subscription.Tariff.Name</td><td>@subscription.Tariff.Price.ToString("N2") ₽</td><td><span class="status">Активна</span></td></tr>
+            }
+            </tbody></table></div>
+        }
+    </section>
+}

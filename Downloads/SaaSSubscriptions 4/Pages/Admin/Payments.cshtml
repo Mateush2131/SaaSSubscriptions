@@ -1,0 +1,55 @@
+@page
+@model SaaSSubscriptions.Pages.Admin.PaymentsModel
+@{
+    ViewData["Title"] = "Платежи";
+}
+<div class="page-heading">
+    <div><div class="eyebrow">ФИНАНСОВЫЕ ОПЕРАЦИИ</div><h1>Платежи</h1><div class="subtitle">История платежей и обработка успешных операций.</div></div>
+    <span class="pill">@Model.Payments.Count операций</span>
+</div>
+@if (Model.Message is not null) { <div class="notice">@Model.Message</div> }
+@if (Model.ErrorMessage is not null) { <div class="notice error">@Model.ErrorMessage</div> }
+<section class="panel">
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>ID</th><th>КЛИЕНТ</th><th>СУММА</th><th>ДАТА</th><th>СПОСОБ</th><th>СТАТУС</th><th>ДЕЙСТВИЕ</th></tr></thead>
+            <tbody>
+            @foreach (var p in Model.Payments)
+            {
+                <tr>
+                    <td>@(p.ExternalId ?? p.Id.ToString())</td>
+                    <td>@p.Client.Company<div class="secondary">@p.ClientId</div></td>
+                    <td>@p.Amount.ToString("N2") ₽</td>
+                    <td>@p.Date.ToString("dd.MM.yyyy")</td>
+                    <td>@p.Method</td>
+                    <td>@p.Status @(p.IsProcessed ? "· обработан" : "")</td>
+                    <td>
+                        @if (!p.IsProcessed)
+                        {
+                            <details><summary class="btn btn-small">Изменить</summary><form method="post" asp-page-handler="Update" class="inline-form"><input type="hidden" name="id" value="@p.Id"/><input name="amount" type="number" min="0.01" step="0.01" value="@p.Amount" required/><input name="date" type="date" value="@p.Date.ToString("yyyy-MM-dd")" required/><select name="method"><option selected="@(p.Method == "Карта")">Карта</option><option selected="@(p.Method == "Счёт")">Счёт</option></select><select name="status"><option selected="@(p.Status == "Ожидает")">Ожидает</option><option selected="@(p.Status == "Успешно")">Успешно</option><option selected="@(p.Status == "Возврат")">Возврат</option></select><button class="btn btn-small">Сохранить</button></form></details>
+                            @if (p.Status == "Успешно") { <form method="post" asp-page-handler="Process"><input type="hidden" name="id" value="@p.Id"/><button class="btn btn-small">Обработать</button></form> }
+                            <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Удалить необработанный платёж?')"><input type="hidden" name="id" value="@p.Id"/><button class="btn btn-small">Удалить</button></form>
+                        }
+                        else
+                        {
+                            <span class="secondary">Обработанная операция · неизменяема, так как уже повлияла на срок подписки</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+<section class="panel">
+    <div class="panel-title">Добавить платёж вручную</div>
+    <p class="panel-description">Платёж привязывается к подписке выбранного клиента. Только статус «Успешно» может продлить подписку после обработки.</p>
+    <form method="post" asp-page-handler="Create" class="form-grid">
+        <select name="ClientId" required><option value="">Выберите клиента</option>@foreach (var c in Model.Clients) { <option value="@c.Id">@c.Company (@c.Id)</option> }</select>
+        <input name="Amount" type="number" min="0.01" step="0.01" placeholder="Сумма, ₽" required />
+        <input name="PaymentDate" type="date" value="@DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd")" required />
+        <select name="Method"><option>Карта</option><option>Счёт</option></select>
+        <select name="Status"><option>Ожидает</option><option>Успешно</option><option>Возврат</option></select>
+        <button class="btn btn-primary">Создать платёж</button>
+    </form>
+</section>

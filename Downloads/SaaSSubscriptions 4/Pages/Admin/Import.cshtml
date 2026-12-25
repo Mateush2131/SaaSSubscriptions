@@ -1,0 +1,36 @@
+@page
+@model SaaSSubscriptions.Pages.Admin.ImportModel
+@{
+    ViewData["Title"] = "Импорт Excel";
+}
+<div class="page-heading reveal">
+    <div><div class="eyebrow">ЗАГРУЗКА И ПРОВЕРКА ДАННЫХ</div><h1>Импорт Excel</h1><div class="subtitle">Клиенты, тарифы, платежи и IP-доступ из исходной книги варианта.</div></div>
+    <span class="pill">XLSX · до 10 МБ</span>
+</div>
+@if (!string.IsNullOrWhiteSpace(Model.ResultMessage))
+{
+    <div class="notice">@Model.ResultMessage</div>
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-top"><span>Тарифы</span></div><div class="stat-value">@Model.TariffsImported</div></div>
+        <div class="stat-card"><div class="stat-top"><span>Клиенты</span></div><div class="stat-value">@Model.ClientsImported</div></div>
+        <div class="stat-card"><div class="stat-top"><span>Платежи</span></div><div class="stat-value">@Model.PaymentsImported</div></div>
+        <div class="stat-card"><div class="stat-top"><span>IP-записи</span></div><div class="stat-value">@Model.IpEntriesImported</div></div>
+    </div>
+}
+@if (!ViewData.ModelState.IsValid) { <div class="notice error"><div asp-validation-summary="All"></div></div> }
+<section class="panel reveal">
+    <div class="panel-header"><div><div class="panel-title">Загрузить книгу</div><div class="panel-description">Обязательные листы: Клиенты, Тарифы, Платежи, IP-доступ, Валидация импорта.</div></div></div>
+    <form method="post" enctype="multipart/form-data">
+        <div class="field"><label for="upload">Файл Excel (.xlsx)</label><input id="upload" asp-for="Upload" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required /></div>
+        <button class="btn btn-primary" type="submit">Проверить и импортировать</button>
+    </form>
+</section>
+@if (Model.Errors.Count > 0)
+{
+    <section class="panel reveal">
+        <div class="panel-header"><div><div class="panel-title">Отчёт об ошибках</div><div class="panel-description">Строки, которые не прошли проверку</div></div><span class="status suspended">@Model.ErrorCount ошибок</span></div>
+        <div class="table-wrap"><table><thead><tr><th>№</th><th>ОПИСАНИЕ</th></tr></thead><tbody>
+        @for (var i = 0; i < Model.Errors.Count; i++) { <tr><td>@(i + 1)</td><td>@Model.Errors[i]</td></tr> }
+        </tbody></table></div>
+    </section>
+}

@@ -1,0 +1,32 @@
+@page
+@model SaaSSubscriptions.Pages.Admin.AuditModel
+@{
+    ViewData["Title"] = "История действий";
+}
+<div class="page-heading reveal"><div><div class="eyebrow">КОНТРОЛЬ И ПРОЗРАЧНОСТЬ</div><h1>История действий</h1><div class="subtitle">Последние 100 записей системного и административного аудита.</div></div><span class="pill">@Model.Entries.Count записей</span></div>
+<section class="panel reveal">
+    <div class="table-wrap"><table><thead><tr><th>ВРЕМЯ</th><th>ИСПОЛНИТЕЛЬ</th><th>ДЕЙСТВИЕ</th><th>ОБЪЕКТ</th><th>IP</th><th>ДЕТАЛИ</th></tr></thead><tbody>
+    @foreach (var entry in Model.Entries)
+    {
+        <tr><td>@entry.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td><td><span class="status @(entry.Actor == "SYSTEM" ? "neutral" : "")">@entry.Actor</span></td><td>@entry.Action</td><td>@entry.EntityId</td><td>@(entry.IpAddress ?? "—")</td><td>@entry.Details</td></tr>
+    }
+    </tbody></table></div>
+    @if (Model.Entries.Count == 0) { <div class="empty">Записей аудита пока нет.</div> }
+</section>
+
+<section class="panel reveal">
+    <div class="panel-header"><div><div class="panel-title">История состояний подписок</div><div class="panel-description">Переходы жизненного цикла с причиной и исполнителем.</div></div><span class="pill">@Model.StatusChanges.Count переходов</span></div>
+    <div class="table-wrap"><table><thead><tr><th>ВРЕМЯ</th><th>КЛИЕНТ</th><th>БЫЛО</th><th>СТАЛО</th><th>ПРИЧИНА</th><th>ИСПОЛНИТЕЛЬ</th></tr></thead><tbody>
+    @foreach (var change in Model.StatusChanges)
+    {
+        <tr>
+            <td>@change.ChangedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</td>
+            <td><div class="company-name">@change.Subscription.Client.Company</div><div class="secondary">@change.Subscription.ClientId</div></td>
+            <td>@(change.OldStatus ?? "—")</td>
+            <td><span class="status @(change.NewStatus == "Suspended" ? "suspended" : "")">@(change.NewStatus == "Suspended" ? "Приостановлена" : change.NewStatus == "Active" ? "Активна" : change.NewStatus)</span></td>
+            <td>@change.Reason</td><td>@change.Actor</td>
+        </tr>
+    }
+    </tbody></table></div>
+    @if (Model.StatusChanges.Count == 0) { <div class="empty">Изменений статусов пока нет.</div> }
+</section>

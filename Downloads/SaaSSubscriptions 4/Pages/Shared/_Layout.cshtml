@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090B" />
+    <title>@ViewData["Title"] — SaaSSubscriptions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="sidebar-top-space" aria-hidden="true"></div>
+            <div class="side-caption">ОБЗОР</div>
+            <nav class="side-nav">
+                <a class="side-link" asp-page="/Admin/Index"><span class="nav-icon">▦</span> Главная</a>
+                <a class="side-link" asp-page="/Admin/Calendar"><span class="nav-icon">▣</span> Платёжный календарь</a>
+            </nav>
+
+            <div class="side-caption">УПРАВЛЕНИЕ</div>
+            <nav class="side-nav">
+                <a class="side-link" asp-page="/Admin/Clients"><span class="nav-icon">♙</span> Клиенты</a>
+                <a class="side-link" asp-page="/Admin/Subscriptions"><span class="nav-icon">↻</span> Подписки</a>
+                <a class="side-link" asp-page="/Admin/Payments"><span class="nav-icon">₽</span> Платежи</a>
+                <a class="side-link" asp-page="/Admin/Tariffs"><span class="nav-icon">◇</span> Тарифы</a>
+            </nav>
+
+            <div class="side-caption">СИСТЕМА</div>
+            <nav class="side-nav">
+                <a class="side-link" asp-page="/Admin/Import"><span class="nav-icon">⇧</span> Импорт Excel</a>
+                <a class="side-link" asp-page="/Admin/Audit"><span class="nav-icon">◷</span> История действий</a>
+                <a class="side-link" asp-page="/Admin/IpAccess"><span class="nav-icon">⌁</span> IP-доступ</a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="system-status"><span class="status-dot"></span> Мониторинг подписок</div>
+                <a class="side-link" href="/" style="margin-bottom:12px">← На главную</a>
+                <div class="sidebar-version">ADMINISTRATION · 1.1</div>
+            </div>
+        </aside>
+
+        <main class="main-area">
+            <header class="topbar">
+                <div>
+                    <div class="topbar-label">SaaS SUBSCRIPTIONS / ADMINISTRATION</div>
+                    <div class="topbar-title">@ViewData["Title"]</div>
+                </div>
+                <div class="topbar-right">
+                    <span class="today">@DateTime.Now.ToString("dd MMMM yyyy", new System.Globalization.CultureInfo("ru-RU"))</span>
+                    <form method="post" asp-page="/Admin/Login" asp-page-handler="Logout">
+                        <button type="submit" class="btn btn-small" style="margin-left:10px">Выйти</button>
+                    </form>
+                    <div class="avatar" title="Администратор">A</div>
+                </div>
+            </header>
+
+            <div class="page-content">
+                @RenderBody()
+            </div>
+
+            <footer class="footer">SaaSSubscriptions <span>·</span> Система управления подписками</footer>
+        </main>
+    </div>
+
+    <script>
+        document.querySelectorAll('.reveal').forEach((item, index) => {
+            item.style.animationDelay = `${Math.min(index * 55, 330)}ms`;
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

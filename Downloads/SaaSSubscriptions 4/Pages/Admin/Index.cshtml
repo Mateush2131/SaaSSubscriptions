@@ -1,0 +1,345 @@
+@page
+@model SaaSSubscriptions.Pages.Admin.IndexModel
+
+@{
+    ViewData["Title"] = "Обзор";
+    var activeSubscriptions = Model.Subscriptions.Count(x => x.Status == "Active");
+    var suspendedSubscriptions = Model.SuspendedSubscriptionsCount;
+    var maxDailyAmount = Model.PaymentTrend.Select(x => x.Amount).DefaultIfEmpty(0m).Max();
+}
+
+<div class="page-heading reveal">
+    <div>
+        <div class="eyebrow">ОБЩАЯ СТАТИСТИКА</div>
+        <h1>Обзор системы</h1>
+        <div class="subtitle">Ключевые показатели биллинга и состояние подписок.</div>
+    </div>
+    <span class="pill">● Данные из PostgreSQL</span>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="notice">@Model.Message</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="notice error">@Model.ErrorMessage</div>
+}
+
+<div class="stats-grid">
+    <div class="stat-card reveal">
+        <div class="stat-top"><span>Всего клиентов</span><span class="stat-icon">♙</span></div>
+        <div class="stat-value">@Model.Clients.Count</div>
+        <div class="stat-note">Зарегистрированные компании</div>
+    </div>
+    <div class="stat-card lime reveal">
+        <div class="stat-top"><span>Активные подписки</span><span class="stat-icon">↻</span></div>
+        <div class="stat-value">@activeSubscriptions</div>
+        <div class="stat-note">Приостановлено: @suspendedSubscriptions</div>
+    </div>
+    <div class="stat-card orange reveal">
+        <div class="stat-top"><span>Ожидают оплаты</span><span class="stat-icon">◷</span></div>
+        <div class="stat-value">@Model.PendingPaymentsCount</div>
+        <div class="stat-note">Платежи, ожидающие обработки</div>
+    </div>
+    <div class="stat-card lime reveal">
+        <div class="stat-top"><span>Успешные платежи</span><span class="stat-icon">₽</span></div>
+        <div class="stat-value">@Model.SuccessfulPaymentsTotal.ToString("N0") ₽</div>
+        <div class="stat-note">Все успешные платежи в базе</div>
+    </div>
+</div>
+
+
+<div class="content-grid">
+    <section class="panel reveal">
+        <div class="panel-header">
+            <div><div class="panel-title">Поступления за 7 дней</div><div class="panel-description">Сумма успешных платежей по датам</div></div>
+            <span class="pill">Последняя неделя</span>
+        </div>
+        <div class="chart-bars">
+            @foreach (var day in Model.PaymentTrend)
+            {
+                var height = maxDailyAmount <= 0 ? 3 : Math.Max(3, (double)(day.Amount / maxDailyAmount * 100m));
+                <div class="chart-column">
+                    <div class="chart-value">@(day.Amount > 0 ? day.Amount.ToString("N0") : "—")</div>
+                    <div class="chart-bar-track"><div class="chart-bar" style="height: @height.ToString(System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
+                    <div class="chart-label">@day.Date.ToString("dd.MM")</div>
+                </div>
+            }
+        </div>
+    </section>
+    <section class="panel reveal">
+        <div class="panel-header">
+            <div><div class="panel-title">Фоновый мониторинг</div><div class="panel-description">Последняя зарегистрированная проверка</div></div>
+            <span class="status">SYSTEM</span>
+        </div>
+        @if (Model.LatestMonitorRun is not null)
+        {
+            <div class="stat-value" style="font-size:22px">@Model.LatestMonitorRun.CreatedAtUtc.ToLocalTime().ToString("HH:mm:ss")</div>
+            <div class="stat-note">@Model.LatestMonitorRun.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy")</div>
+            <p class="subtitle" style="margin-top:16px">@Model.LatestMonitorRun.Details</p>
+        }
+        else
+        {
+            <div class="empty">Фоновая проверка ещё не зарегистрирована. После запуска сервиса здесь появится время последнего цикла.</div>
+        }
+    </section>
+</div>
+
+<section class="panel reveal">
+    <div class="panel-header">
+        <div><div class="panel-title">Платёжный календарь</div><div class="panel-description">Ближайшие 7 дней · активные подписки</div></div>
+        <a class="btn btn-small" asp-page="/Admin/Calendar">Открыть календарь ↗</a>
+    </div>
+    <div class="calendar-strip">
+        @foreach (var day in Model.BillingDays)
+        {
+            var isToday = day.Date == DateOnly.FromDateTime(DateTime.UtcNow);
+            <div class="calendar-day @(isToday ? "today" : "")">
+                <div class="calendar-date">@day.Date.ToString("ddd, dd.MM", new System.Globalization.CultureInfo("ru-RU"))</div>
+                <div class="calendar-count">@day.Subscriptions.Count</div>
+                <div class="calendar-total">@day.Total.ToString("N0") ₽</div>
+            </div>
+        }
+    </div>
+</section>
+
+<div class="content-grid">
+    <section class="panel reveal" id="subscriptions">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Подписки</div>
+                <div class="panel-description">Состояние и ближайшие списания</div>
+            </div>
+            <span class="pill">@Model.Subscriptions.Count записей</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>КЛИЕНТ</th><th>ТАРИФ</th><th>СТАТУС</th><th>СПИСАНИЕ</th><th>ДЕЙСТВИЯ</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model.Subscriptions)
+                {
+                    <tr>
+                        <td><div class="company-name">@item.Client.Company</div><div class="secondary">@item.ClientId</div></td>
+                        <td>@item.Tariff.Name</td>
+                        <td><span class="status @(item.Status == "Suspended" ? "suspended" : "")">@(item.Status == "Suspended" ? "Приостановлена" : item.Status == "Active" ? "Активна" : item.Status)</span></td>
+                        <td>@item.NextBillingDate.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            <div class="btn-row">
+                                <form method="post" asp-page-handler="ToggleSubscription">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="btn btn-small" type="submit">@(item.Status == "Active" ? "Пауза" : "Активировать")</button>
+                                </form>
+                                <form method="post" asp-page-handler="ExtendSubscription">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="btn btn-small" type="submit">+1 мес.</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            @if (!Model.Subscriptions.Any())
+            {
+                <div class="empty">Подписок пока нет. Создайте первую ниже.</div>
+            }
+        </div>
+    </section>
+
+    <section class="panel reveal">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title">Быстрые действия</div>
+                <div class="panel-description">Создание новых записей</div>
+            </div>
+        </div>
+        <div class="form-card">
+            <h3>Новая подписка</h3>
+            <form method="post" asp-page-handler="CreateSubscription">
+                <div class="field">
+                    <label>Клиент</label>
+                    <select asp-for="SubscriptionClientId" required>
+                        <option value="">Выберите клиента</option>
+                        @foreach (var client in Model.Clients)
+                        {
+                            <option value="@client.Id">@client.Company (@client.Id)</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Тариф</label>
+                    <select asp-for="SubscriptionTariffId" required>
+                        <option value="">Выберите тариф</option>
+                        @foreach (var tariff in Model.Tariffs.Where(x => x.IsActive))
+                        {
+                            <option value="@tariff.Id">@tariff.Name — @tariff.Price.ToString("N0") ₽</option>
+                        }
+                    </select>
+                </div>
+                <div class="field">
+                    <label>Дата начала</label>
+                    <input asp-for="SubscriptionStartDate" type="date" required />
+                </div>
+                <div class="field">
+                    <label>Следующее списание</label>
+                    <input asp-for="SubscriptionNextBillingDate" type="date" required />
+                </div>
+                <button class="btn btn-primary" type="submit">Создать подписку</button>
+            </form>
+        </div>
+    </section>
+</div>
+
+<section class="panel reveal" id="clients">
+    <div class="panel-header">
+        <div>
+            <div class="panel-title">Клиенты</div>
+            <div class="panel-description">Компании, подключённые к сервису</div>
+        </div>
+        <span class="pill">@Model.Clients.Count клиентов</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>ID</th><th>КОМПАНИЯ</th><th>КОНТАКТ</th><th>EMAIL</th><th>ПОДПИСКА</th></tr></thead>
+            <tbody>
+            @foreach (var client in Model.Clients)
+            {
+                <tr>
+                    <td>@client.Id</td>
+                    <td class="company-name">@client.Company</td>
+                    <td>@client.Contact</td>
+                    <td>@client.Email</td>
+                    <td>
+                        @if (client.Subscription != null)
+                        {
+                            <span class="status">Есть</span>
+                        }
+                        else
+                        {
+                            <span class="secondary">Нет подписки</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (!Model.Clients.Any()) { <div class="empty">Клиентов пока нет.</div> }
+    </div>
+</section>
+
+<section class="panel reveal">
+    <div class="panel-header">
+        <div>
+            <div class="panel-title">Добавить данные</div>
+            <div class="panel-description">Формы создания клиента и тарифного плана</div>
+        </div>
+    </div>
+    <div class="forms-grid">
+        <div class="form-card">
+            <h3>Новый клиент</h3>
+            <form method="post" asp-page-handler="CreateClient">
+                <div class="field"><label>ID клиента</label><input asp-for="NewClientId" placeholder="Например, K-101" required /></div>
+                <div class="field"><label>Название компании</label><input asp-for="NewCompany" placeholder="Название организации" required /></div>
+                <div class="field"><label>Контактное лицо</label><input asp-for="NewContact" placeholder="ФИО контактного лица" /></div>
+                <div class="field"><label>Email</label><input asp-for="NewEmail" type="email" placeholder="company@example.com" required /></div>
+                <button class="btn btn-primary" type="submit">Добавить клиента</button>
+            </form>
+        </div>
+
+        <div class="form-card" id="tariffs">
+            <h3>Новый тариф</h3>
+            <form method="post" asp-page-handler="CreateTariff">
+                <div class="field"><label>ID тарифа</label><input asp-for="NewTariffId" placeholder="Например, PRO" required /></div>
+                <div class="field"><label>Название</label><input asp-for="NewTariffName" placeholder="Профессиональный" required /></div>
+                <div class="field"><label>Стоимость в месяц, ₽</label><input asp-for="NewTariffPrice" type="number" min="0.01" step="0.01" required /></div>
+                <div class="field"><label>Лимит пользователей</label><input asp-for="NewTariffUserLimit" type="number" min="1" required /></div>
+                <div class="field"><label>Пробный период, дней</label><input asp-for="NewTariffTrialDays" type="number" min="0" required /></div>
+                <button class="btn btn-primary" type="submit">Создать тариф</button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="panel reveal">
+    <div class="panel-header">
+        <div><div class="panel-title">Тарифные планы</div><div class="panel-description">Настроенные предложения сервиса</div></div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>ID</th><th>НАЗВАНИЕ</th><th>ЦЕНА</th><th>ЛИМИТ</th><th>ПРОБНЫЙ ПЕРИОД</th><th>СОСТОЯНИЕ</th></tr></thead>
+            <tbody>
+            @foreach (var tariff in Model.Tariffs)
+            {
+                <tr>
+                    <td>@tariff.Id</td><td class="company-name">@tariff.Name</td>
+                    <td>@tariff.Price.ToString("N2") ₽</td><td>@tariff.UserLimit</td>
+                    <td>@tariff.TrialDays дн.</td>
+                    <td><span class="status @(tariff.IsActive ? "" : "suspended")">@(tariff.IsActive ? "Активен" : "Отключён")</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (!Model.Tariffs.Any()) { <div class="empty">Тарифов пока нет.</div> }
+    </div>
+</section>
+
+<section class="panel reveal" id="payments">
+    <div class="panel-header">
+        <div><div class="panel-title">Последние платежи</div><div class="panel-description">Последние 30 операций</div></div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>КЛИЕНТ</th><th>СУММА</th><th>ДАТА</th><th>МЕТОД</th><th>СТАТУС</th><th>ОБРАБОТКА</th></tr></thead>
+            <tbody>
+            @foreach (var payment in Model.Payments)
+            {
+                <tr>
+                    <td class="company-name">@payment.Client.Company</td>
+                    <td>@payment.Amount.ToString("N2") ₽</td>
+                    <td>@payment.Date.ToString("dd.MM.yyyy")</td>
+                    <td>@payment.Method</td>
+                    <td><span class="status @(payment.Status == "Возврат" ? "suspended" : payment.Status == "Ожидает" ? "pending" : "")">@payment.Status</span></td>
+                    <td>
+                        @if (payment.Status == "Успешно" && !payment.IsProcessed)
+                        {
+                            <form method="post" asp-page-handler="ProcessPayment">
+                                <input type="hidden" name="id" value="@payment.Id" />
+                                <button class="btn btn-small" type="submit">Обработать</button>
+                            </form>
+                        }
+                        else if (payment.IsProcessed) { <span class="status">Обработан</span> }
+                        else { <span class="secondary">—</span> }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (!Model.Payments.Any()) { <div class="empty">Платежей пока нет.</div> }
+    </div>
+</section>
+
+<section class="panel reveal" id="notifications">
+    <div class="panel-header">
+        <div><div class="panel-title">Уведомления</div><div class="panel-description">Системные события по подпискам</div></div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th>КЛИЕНТ</th><th>ТИП</th><th>ДАТА СПИСАНИЯ</th><th>СОЗДАНО</th></tr></thead>
+            <tbody>
+            @foreach (var notification in Model.Notifications)
+            {
+                <tr>
+                    <td class="company-name">@notification.Subscription.Client.Company</td>
+                    <td>@notification.Type</td>
+                    <td>@notification.DueDate.ToString("dd.MM.yyyy")</td>
+                    <td>@notification.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        @if (!Model.Notifications.Any()) { <div class="empty">Уведомлений пока нет.</div> }
+    </div>
+</section>
